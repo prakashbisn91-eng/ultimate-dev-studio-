@@ -1,0 +1,66 @@
+name: Ultimate Dev Studio CI — Test, Debug APK & Signed Release APK/AAB
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle 9.6.0
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Run Unit Tests
+        working-directory: android-app
+        run: gradle :app:testDebugUnitTest --stacktrace
+
+      - name: Build Debug APK
+        working-directory: android-app
+        run: gradle :app:assembleDebug --stacktrace
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ultimate-dev-studio-debug-apk
+          path: android-app/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+      - name: Build Signed Release APK & AAB (when signing secrets are configured)
+        if: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.KEYSTORE_PASSWORD != '' && secrets.KEY_ALIAS != '' && secrets.KEY_PASSWORD != '' }}
+        working-directory: android-app
+        env:
+          UDS_KEYSTORE_PATH: /tmp/uds-release.jks
+          UDS_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          UDS_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          UDS_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > /tmp/uds-release.jks
+          gradle :app:assembleRelease :app:bundleRelease --stacktrace
+          rm -f /tmp/uds-release.jks
+
+      - name: Upload Release Artifacts
+        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ultimate-dev-studio-release-artifacts
+          path: |
+            android-app/app/build/outputs/apk/release/*.apk
+            android-app/app/build/outputs/bundle/release/*.aab
+          retention-days: 30

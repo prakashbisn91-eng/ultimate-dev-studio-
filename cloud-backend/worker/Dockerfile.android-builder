@@ -1,0 +1,33 @@
+# Ephemeral, non-root Android SDK + JDK 17 Cloud Build Container
+FROM eclipse-temurin:17-jdk-jammy
+
+ENV ANDROID_SDK_ROOT=/opt/android-sdk \
+    ANDROID_HOME=/opt/android-sdk \
+    GRADLE_USER_HOME=/tmp/gradle-home \
+    DEBIAN_FRONTEND=noninteractive
+
+ENV PATH="${PATH}:${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin:${ANDROID_SDK_ROOT}/platform-tools"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      curl unzip git ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Android Command-line Tools & verified SDK 36 + Build Tools 36.0.0
+RUN mkdir -p "${ANDROID_SDK_ROOT}/cmdline-tools" \
+    && curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip \
+    && unzip -q /tmp/cmdline-tools.zip -d "${ANDROID_SDK_ROOT}/cmdline-tools" \
+    && mv "${ANDROID_SDK_ROOT}/cmdline-tools/cmdline-tools" "${ANDROID_SDK_ROOT}/cmdline-tools/latest" \
+    && rm /tmp/cmdline-tools.zip \
+    && yes | sdkmanager --licenses > /dev/null \
+    && sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+# Create unprivileged builder user (UID 1001)
+RUN groupadd -g 1001 builder \
+    && useradd -u 1001 -g 1001 -m -s /bin/bash builder \
+    && mkdir -p /workspace /output /tmp/gradle-home \
+    && chown -R builder:builder /workspace /output /tmp/gradle-home "${ANDROID_SDK_ROOT}"
+
+USER builder
+WORKDIR /workspace
+
+ENTRYPOINT ["/bin/bash", "-c"]

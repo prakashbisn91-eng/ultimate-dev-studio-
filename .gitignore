@@ -1,0 +1,30 @@
+# Android / Gradle
+*.iml
+.gradle/
+.idea/
+local.properties
+build/
+**/build/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.jks
+*.keystore
+*.p12
+
+# Node.js / Cloud Backend
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+.env
+.env.local
+.env.*.local
+*.log
+
+# OS / Temp
+.DS_Store
+Thumbs.db
+tmp/

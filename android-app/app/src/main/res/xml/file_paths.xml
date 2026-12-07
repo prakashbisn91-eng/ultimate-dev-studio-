@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path name="build_artifacts" path="artifacts/" />
+    <files-path name="exported_zips" path="exports/" />
+    <cache-path name="temp_share" path="share/" />
+</paths>
