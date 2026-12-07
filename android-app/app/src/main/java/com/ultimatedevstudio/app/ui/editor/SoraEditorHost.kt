@@ -61,8 +61,6 @@ fun SoraEditorHost(
             typefaceText = Typeface.MONOSPACE
             isLineNumberEnabled = true
             setPinLineNumber(true)
-            isAutoIndentEnabled = true
-            isSymbolCompletionEnabled = true
             props.symbolPairAutoCompletion = true
         }
     }
