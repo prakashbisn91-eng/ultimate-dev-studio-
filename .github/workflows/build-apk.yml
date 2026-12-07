@@ -43,24 +43,31 @@ jobs:
           retention-days: 14
 
       - name: Build Signed Release APK & AAB (when signing secrets are configured)
-        if: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.KEYSTORE_PASSWORD != '' && secrets.KEY_ALIAS != '' && secrets.KEY_PASSWORD != '' }}
-        working-directory: android-app
         env:
-          UDS_KEYSTORE_PATH: /tmp/uds-release.jks
-          UDS_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          UDS_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          UDS_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        working-directory: android-app
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > /tmp/uds-release.jks
-          gradle :app:assembleRelease :app:bundleRelease --stacktrace
-          rm -f /tmp/uds-release.jks
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > /tmp/uds-release.jks
+            export UDS_KEYSTORE_PATH=/tmp/uds-release.jks
+            export UDS_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD"
+            export UDS_KEY_ALIAS="$KEY_ALIAS"
+            export UDS_KEY_PASSWORD="$KEY_PASSWORD"
+            gradle :app:assembleRelease :app:bundleRelease --stacktrace
+            rm -f /tmp/uds-release.jks
+          else
+            echo "Signing secrets not configured; skipping Release APK/AAB."
+          fi
 
       - name: Upload Release Artifacts
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: ultimate-dev-studio-release-artifacts
           path: |
             android-app/app/build/outputs/apk/release/*.apk
             android-app/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: ignore
           retention-days: 30
